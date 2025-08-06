@@ -1,0 +1,264 @@
+package config
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/spf13/viper"
+)
+
+func TestLoad_ValidConfig(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "https://matrix.example.com",
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_PASSWORD":      "testpass",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	config, err := Load()
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if config.Matrix.Homeserver != "https://matrix.example.com" {
+		t.Errorf("Expected homeserver 'https://matrix.example.com', got: %s", config.Matrix.Homeserver)
+	}
+	if config.Matrix.Username != "testbot" {
+		t.Errorf("Expected username 'testbot', got: %s", config.Matrix.Username)
+	}
+	if config.Matrix.Password != "testpass" {
+		t.Errorf("Expected password 'testpass', got: %s", config.Matrix.Password)
+	}
+	if config.Matrix.Room != "!testroom:example.com" {
+		t.Errorf("Expected room '!testroom:example.com', got: %s", config.Matrix.Room)
+	}
+	if config.Database.Path != "/path/to/database.db" {
+		t.Errorf("Expected database path '/path/to/database.db', got: %s", config.Database.Path)
+	}
+}
+
+func TestLoad_MissingHomeserver(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_PASSWORD":      "testpass",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing homeserver, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Homeserver") {
+		t.Errorf("Expected validation error for Homeserver, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingUsername(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "https://matrix.example.com",
+		"MATRIX_PASSWORD":      "testpass",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing username, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Username") {
+		t.Errorf("Expected validation error for Username, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingPassword(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "https://matrix.example.com",
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing password, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Password") {
+		t.Errorf("Expected validation error for Password, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingRoom(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "https://matrix.example.com",
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_PASSWORD":      "testpass",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing room, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Room") {
+		t.Errorf("Expected validation error for Room, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingDatabasePath(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER": "https://matrix.example.com",
+		"MATRIX_USERNAME":   "testbot",
+		"MATRIX_PASSWORD":   "testpass",
+		"MATRIX_ROOM":       "!testroom:example.com",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing database path, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Path") {
+		t.Errorf("Expected validation error for Path, got: %s", err.Error())
+	}
+}
+
+func TestLoad_InvalidHomeserverURL(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "not-a-valid-url",
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_PASSWORD":      "testpass",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for invalid homeserver URL, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Homeserver") || !strings.Contains(err.Error(), "url") {
+		t.Errorf("Expected validation error for Homeserver URL, got: %s", err.Error())
+	}
+}
+
+func TestLoad_FromEnvFile(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	envContent := `MATRIX_HOMESERVER=https://matrix.file.com
+MATRIX_USERNAME=filebot
+MATRIX_PASSWORD=filepass
+MATRIX_ROOM=!fileroom:example.com
+MATRIX_DATABASE_PATH=/file/database.db
+`
+
+	testFile := ".env.test"
+	if err := os.WriteFile(testFile, []byte(envContent), 0644); err != nil {
+		t.Fatalf("Failed to create test config file: %v", err)
+	}
+	defer os.Remove(testFile)
+
+	config, err := LoadFromFile(testFile)
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if config.Matrix.Homeserver != "https://matrix.file.com" {
+		t.Errorf("Expected homeserver from file 'https://matrix.file.com', got: %s", config.Matrix.Homeserver)
+	}
+	if config.Matrix.Username != "filebot" {
+		t.Errorf("Expected username from file 'filebot', got: %s", config.Matrix.Username)
+	}
+}
+
+func TestLoad_EnvVariableOverridesFile(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	envContent := `MATRIX_HOMESERVER=https://matrix.file.com
+MATRIX_USERNAME=filebot
+MATRIX_PASSWORD=filepass
+MATRIX_ROOM=!fileroom:example.com
+MATRIX_DATABASE_PATH=/file/database.db
+`
+
+	testFile := ".env.test"
+	if err := os.WriteFile(testFile, []byte(envContent), 0644); err != nil {
+		t.Fatalf("Failed to create test config file: %v", err)
+	}
+	defer os.Remove(testFile)
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER": "https://matrix.env.com",
+		"MATRIX_USERNAME":   "envbot",
+	})
+
+	config, err := LoadFromFile(testFile)
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if config.Matrix.Homeserver != "https://matrix.env.com" {
+		t.Errorf("Expected homeserver from env 'https://matrix.env.com', got: %s", config.Matrix.Homeserver)
+	}
+	if config.Matrix.Username != "envbot" {
+		t.Errorf("Expected username from env 'envbot', got: %s", config.Matrix.Username)
+	}
+	if config.Matrix.Password != "filepass" {
+		t.Errorf("Expected password from file 'filepass', got: %s", config.Matrix.Password)
+	}
+}
+
+func setupTest() {
+	viper.Reset()
+}
+
+func teardownTest() {
+	clearEnvVars([]string{
+		"MATRIX_HOMESERVER",
+		"MATRIX_USERNAME",
+		"MATRIX_PASSWORD",
+		"MATRIX_ROOM",
+		"MATRIX_DATABASE_PATH",
+	})
+}
+
+func setEnvVars(vars map[string]string) {
+	for key, value := range vars {
+		os.Setenv(key, value)
+	}
+}
+
+func clearEnvVars(vars []string) {
+	for _, key := range vars {
+		os.Unsetenv(key)
+	}
+}
