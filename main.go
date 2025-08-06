@@ -1,20 +1,25 @@
 package main
 
 import (
-	"fmt"
-	"log"
-
 	"github.com/scheidti/matrix-bot-ai-assistant/config"
+	"github.com/scheidti/matrix-bot-ai-assistant/logging"
+	"go.uber.org/zap"
 )
 
 func main() {
+	logger := logging.NewProduction()
+	defer logger.Sync()
+
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("Failed to load configuration: %v", err)
+		logger.Fatal("Failed to load configuration", zap.Error(err))
 	}
 
-	fmt.Printf("Matrix Homeserver: %s\n", cfg.Matrix.Homeserver)
-	fmt.Printf("Matrix Username: %s\n", cfg.Matrix.Username)
-	fmt.Printf("Matrix Room: %s\n", cfg.Matrix.Room)
-	fmt.Printf("Database Path: %s\n", cfg.Database.Path)
+	logger.Info("Matrix Bot AI Assistant starting",
+		zap.String("homeserver", cfg.Matrix.Homeserver),
+		zap.String("username", cfg.Matrix.Username),
+		zap.String("room", cfg.Matrix.Room),
+		zap.String("database_path", cfg.Database.Path))
+
+	logger.Info("Bot initialized successfully")
 }
