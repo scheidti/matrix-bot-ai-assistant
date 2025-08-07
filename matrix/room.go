@@ -30,7 +30,7 @@ func JoinRoomIfNeeded(client *mautrix.Client, roomIDStr string, logger *zap.Logg
 	return nil
 }
 
-func SetupMessageHandler(client *mautrix.Client, logger *zap.Logger, roomIDStr string) {
+func SetupMessageHandler(client *mautrix.Client, logger *zap.Logger, roomIDStr string, usernameStr string) {
 	syncer, ok := client.Syncer.(*mautrix.DefaultSyncer)
 	if !ok {
 		logger.Fatal("Failed to get syncer")
@@ -40,6 +40,10 @@ func SetupMessageHandler(client *mautrix.Client, logger *zap.Logger, roomIDStr s
 		if evt.RoomID.String() != roomIDStr {
 			return
 		}
+		if evt.Sender.String() == usernameStr {
+			return
+		}
+
 		logger.Info("Received message",
 			zap.String("room", evt.RoomID.String()),
 			zap.String("sender", evt.Sender.String()),
