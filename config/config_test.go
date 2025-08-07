@@ -19,6 +19,7 @@ func TestLoad_ValidConfig(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	config, err := Load()
@@ -44,6 +45,9 @@ func TestLoad_ValidConfig(t *testing.T) {
 	if config.Matrix.CryptoPickleKey != "testpicklekey" {
 		t.Errorf("Expected crypto pickle key 'testpicklekey', got: %s", config.Matrix.CryptoPickleKey)
 	}
+	if config.Matrix.DeviceID != "test-device" {
+		t.Errorf("Expected device ID 'test-device', got: %s", config.Matrix.DeviceID)
+	}
 }
 
 func TestLoad_MissingHomeserver(t *testing.T) {
@@ -56,6 +60,7 @@ func TestLoad_MissingHomeserver(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -78,6 +83,7 @@ func TestLoad_MissingUsername(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -100,6 +106,7 @@ func TestLoad_MissingPassword(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -122,6 +129,7 @@ func TestLoad_MissingRoom(t *testing.T) {
 		"MATRIX_ACCESS_TOKEN":      "testpass",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -144,6 +152,7 @@ func TestLoad_MissingDatabasePath(t *testing.T) {
 		"MATRIX_ACCESS_TOKEN":      "testpass",
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -166,6 +175,7 @@ func TestLoad_MissingCryptoPickleKey(t *testing.T) {
 		"MATRIX_ACCESS_TOKEN":  "testpass",
 		"MATRIX_ROOM":          "!testroom:example.com",
 		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_DEVICE_ID":     "test-device",
 	})
 
 	_, err := Load()
@@ -175,6 +185,29 @@ func TestLoad_MissingCryptoPickleKey(t *testing.T) {
 
 	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "CryptoPickleKey") {
 		t.Errorf("Expected validation error for CryptoPickleKey, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingDeviceID(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing device ID, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "DeviceID") {
+		t.Errorf("Expected validation error for DeviceID, got: %s", err.Error())
 	}
 }
 
@@ -189,6 +222,7 @@ func TestLoad_InvalidHomeserverURL(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
 	})
 
 	_, err := Load()
@@ -211,6 +245,7 @@ MATRIX_ACCESS_TOKEN=filepass
 MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
 MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
+MATRIX_DEVICE_ID=file-device
 `
 
 	testFile := ".env.test"
@@ -242,6 +277,7 @@ MATRIX_ACCESS_TOKEN=filepass
 MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
 MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
+MATRIX_DEVICE_ID=file-device
 `
 
 	testFile := ".env.test"
@@ -283,6 +319,7 @@ func teardownTest() {
 		"MATRIX_ROOM",
 		"MATRIX_DATABASE_PATH",
 		"MATRIX_CRYPTO_PICKLE_KEY",
+		"MATRIX_DEVICE_ID",
 	})
 }
 

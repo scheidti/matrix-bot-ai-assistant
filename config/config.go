@@ -19,6 +19,7 @@ type MatrixConfig struct {
 	AccessToken      string `mapstructure:"access_token" validate:"required"`
 	Room             string `mapstructure:"room" validate:"required"`
 	CryptoPickleKey  string `mapstructure:"crypto_pickle_key" validate:"required"`
+	DeviceID         string `mapstructure:"device_id" validate:"required"`
 }
 
 type DatabaseConfig struct {
@@ -50,6 +51,7 @@ func LoadFromFile(configFile string) (*Config, error) {
 			AccessToken:     viper.GetString("MATRIX_ACCESS_TOKEN"),
 			Room:            viper.GetString("MATRIX_ROOM"),
 			CryptoPickleKey: viper.GetString("MATRIX_CRYPTO_PICKLE_KEY"),
+			DeviceID:        viper.GetString("MATRIX_DEVICE_ID"),
 		},
 		Database: DatabaseConfig{
 			Path: viper.GetString("MATRIX_DATABASE_PATH"),

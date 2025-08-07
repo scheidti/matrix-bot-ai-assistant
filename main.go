@@ -28,6 +28,7 @@ func main() {
 		cfg.Matrix.AccessToken,
 		cfg.Matrix.CryptoPickleKey,
 		cfg.Database.Path,
+		cfg.Matrix.DeviceID,
 	)
 	if err != nil {
 		logger.Fatal("Failed to create Matrix client", zap.Error(err))
