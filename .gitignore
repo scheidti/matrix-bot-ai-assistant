@@ -4,6 +4,7 @@
 *.dll
 *.so
 *.dylib
+matrix-bot-ai-assistant
 
 # Test binary, built with `go test -c`
 *.test
@@ -20,3 +21,8 @@ go.work.sum
 
 # env file
 .env
+
+# SQLite files
+*.db
+*.db-wal
+*.db-shm

@@ -13,11 +13,12 @@ func TestLoad_ValidConfig(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER":    "https://matrix.example.com",
-		"MATRIX_USERNAME":      "testbot",
-		"MATRIX_PASSWORD":      "testpass",
-		"MATRIX_ROOM":          "!testroom:example.com",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	config, err := Load()
@@ -31,14 +32,17 @@ func TestLoad_ValidConfig(t *testing.T) {
 	if config.Matrix.Username != "testbot" {
 		t.Errorf("Expected username 'testbot', got: %s", config.Matrix.Username)
 	}
-	if config.Matrix.Password != "testpass" {
-		t.Errorf("Expected password 'testpass', got: %s", config.Matrix.Password)
+	if config.Matrix.AccessToken != "testpass" {
+		t.Errorf("Expected password 'testpass', got: %s", config.Matrix.AccessToken)
 	}
 	if config.Matrix.Room != "!testroom:example.com" {
 		t.Errorf("Expected room '!testroom:example.com', got: %s", config.Matrix.Room)
 	}
 	if config.Database.Path != "/path/to/database.db" {
 		t.Errorf("Expected database path '/path/to/database.db', got: %s", config.Database.Path)
+	}
+	if config.Matrix.CryptoPickleKey != "testpicklekey" {
+		t.Errorf("Expected crypto pickle key 'testpicklekey', got: %s", config.Matrix.CryptoPickleKey)
 	}
 }
 
@@ -47,10 +51,11 @@ func TestLoad_MissingHomeserver(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_USERNAME":      "testbot",
-		"MATRIX_PASSWORD":      "testpass",
-		"MATRIX_ROOM":          "!testroom:example.com",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -68,10 +73,11 @@ func TestLoad_MissingUsername(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER":    "https://matrix.example.com",
-		"MATRIX_PASSWORD":      "testpass",
-		"MATRIX_ROOM":          "!testroom:example.com",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -89,10 +95,11 @@ func TestLoad_MissingPassword(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER":    "https://matrix.example.com",
-		"MATRIX_USERNAME":      "testbot",
-		"MATRIX_ROOM":          "!testroom:example.com",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -100,8 +107,8 @@ func TestLoad_MissingPassword(t *testing.T) {
 		t.Fatal("Expected error for missing password, got nil")
 	}
 
-	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Password") {
-		t.Errorf("Expected validation error for Password, got: %s", err.Error())
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "AccessToken") {
+		t.Errorf("Expected validation error for AccessToken, got: %s", err.Error())
 	}
 }
 
@@ -110,10 +117,11 @@ func TestLoad_MissingRoom(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER":    "https://matrix.example.com",
-		"MATRIX_USERNAME":      "testbot",
-		"MATRIX_PASSWORD":      "testpass",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -131,10 +139,11 @@ func TestLoad_MissingDatabasePath(t *testing.T) {
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER": "https://matrix.example.com",
-		"MATRIX_USERNAME":   "testbot",
-		"MATRIX_PASSWORD":   "testpass",
-		"MATRIX_ROOM":       "!testroom:example.com",
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -147,16 +156,39 @@ func TestLoad_MissingDatabasePath(t *testing.T) {
 	}
 }
 
+func TestLoad_MissingCryptoPickleKey(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":    "https://matrix.example.com",
+		"MATRIX_USERNAME":      "testbot",
+		"MATRIX_ACCESS_TOKEN":  "testpass",
+		"MATRIX_ROOM":          "!testroom:example.com",
+		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing crypto pickle key, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "CryptoPickleKey") {
+		t.Errorf("Expected validation error for CryptoPickleKey, got: %s", err.Error())
+	}
+}
+
 func TestLoad_InvalidHomeserverURL(t *testing.T) {
 	setupTest()
 	defer teardownTest()
 
 	setEnvVars(map[string]string{
-		"MATRIX_HOMESERVER":    "not-a-valid-url",
-		"MATRIX_USERNAME":      "testbot",
-		"MATRIX_PASSWORD":      "testpass",
-		"MATRIX_ROOM":          "!testroom:example.com",
-		"MATRIX_DATABASE_PATH": "/path/to/database.db",
+		"MATRIX_HOMESERVER":        "not-a-valid-url",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 	})
 
 	_, err := Load()
@@ -175,9 +207,10 @@ func TestLoad_FromEnvFile(t *testing.T) {
 
 	envContent := `MATRIX_HOMESERVER=https://matrix.file.com
 MATRIX_USERNAME=filebot
-MATRIX_PASSWORD=filepass
+MATRIX_ACCESS_TOKEN=filepass
 MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
+MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
 `
 
 	testFile := ".env.test"
@@ -205,9 +238,10 @@ func TestLoad_EnvVariableOverridesFile(t *testing.T) {
 
 	envContent := `MATRIX_HOMESERVER=https://matrix.file.com
 MATRIX_USERNAME=filebot
-MATRIX_PASSWORD=filepass
+MATRIX_ACCESS_TOKEN=filepass
 MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
+MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
 `
 
 	testFile := ".env.test"
@@ -232,8 +266,8 @@ MATRIX_DATABASE_PATH=/file/database.db
 	if config.Matrix.Username != "envbot" {
 		t.Errorf("Expected username from env 'envbot', got: %s", config.Matrix.Username)
 	}
-	if config.Matrix.Password != "filepass" {
-		t.Errorf("Expected password from file 'filepass', got: %s", config.Matrix.Password)
+	if config.Matrix.AccessToken != "filepass" {
+		t.Errorf("Expected password from file 'filepass', got: %s", config.Matrix.AccessToken)
 	}
 }
 
@@ -245,9 +279,10 @@ func teardownTest() {
 	clearEnvVars([]string{
 		"MATRIX_HOMESERVER",
 		"MATRIX_USERNAME",
-		"MATRIX_PASSWORD",
+		"MATRIX_ACCESS_TOKEN",
 		"MATRIX_ROOM",
 		"MATRIX_DATABASE_PATH",
+		"MATRIX_CRYPTO_PICKLE_KEY",
 	})
 }
 

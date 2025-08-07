@@ -14,10 +14,11 @@ type Config struct {
 }
 
 type MatrixConfig struct {
-	Homeserver string `mapstructure:"homeserver" validate:"required,url"`
-	Username   string `mapstructure:"username" validate:"required"`
-	Password   string `mapstructure:"password" validate:"required,min=1"`
-	Room       string `mapstructure:"room" validate:"required"`
+	Homeserver       string `mapstructure:"homeserver" validate:"required,url"`
+	Username         string `mapstructure:"username" validate:"required"`
+	AccessToken      string `mapstructure:"access_token" validate:"required"`
+	Room             string `mapstructure:"room" validate:"required"`
+	CryptoPickleKey  string `mapstructure:"crypto_pickle_key" validate:"required"`
 }
 
 type DatabaseConfig struct {
@@ -44,10 +45,11 @@ func LoadFromFile(configFile string) (*Config, error) {
 
 	config := &Config{
 		Matrix: MatrixConfig{
-			Homeserver: viper.GetString("MATRIX_HOMESERVER"),
-			Username:   viper.GetString("MATRIX_USERNAME"),
-			Password:   viper.GetString("MATRIX_PASSWORD"),
-			Room:       viper.GetString("MATRIX_ROOM"),
+			Homeserver:      viper.GetString("MATRIX_HOMESERVER"),
+			Username:        viper.GetString("MATRIX_USERNAME"),
+			AccessToken:     viper.GetString("MATRIX_ACCESS_TOKEN"),
+			Room:            viper.GetString("MATRIX_ROOM"),
+			CryptoPickleKey: viper.GetString("MATRIX_CRYPTO_PICKLE_KEY"),
 		},
 		Database: DatabaseConfig{
 			Path: viper.GetString("MATRIX_DATABASE_PATH"),
@@ -61,4 +63,3 @@ func LoadFromFile(configFile string) (*Config, error) {
 
 	return config, nil
 }
-
