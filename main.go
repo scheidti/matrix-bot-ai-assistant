@@ -46,5 +46,22 @@ func main() {
 	}
 	client.Crypto = cryptoHelper
 
+	roomID := id.RoomID(cfg.Matrix.Room)
+
+	logger.Info("Checking room membership", zap.String("room", cfg.Matrix.Room))
+	_, err = client.JoinedMembers(context.TODO(), roomID)
+	if err != nil {
+		logger.Info("Not in room or room access denied, attempting to join", zap.Error(err))
+
+		_, err = client.JoinRoom(context.TODO(), roomID.String(), &mautrix.ReqJoinRoom{})
+		if err != nil {
+			logger.Fatal("Failed to join room", zap.Error(err))
+		}
+
+		logger.Info("Successfully joined room", zap.String("room", cfg.Matrix.Room))
+	} else {
+		logger.Info("Already in room", zap.String("room", cfg.Matrix.Room))
+	}
+
 	logger.Info("Bot initialized successfully")
 }
