@@ -36,7 +36,7 @@ go mod download      # Download dependencies
 ## Architecture
 
 ### Package Structure
-- **main.go**: Application entry point that loads configuration, initializes Matrix client with E2EE support, and manages room joining
+- **main.go**: Application entry point with configuration loading, Matrix client initialization with E2EE support, room joining, message handling, and graceful shutdown
 - **config/**: Configuration management package using Viper
   - `config.go`: Configuration structs and loading logic with validation
   - `config_test.go`: Comprehensive test suite for configuration loading
@@ -62,6 +62,7 @@ Configuration is managed through the `config` package using Viper with struct-ba
 - `MATRIX_ROOM`: Matrix room ID (e.g., !room_id:example.com)
 - `MATRIX_CRYPTO_PICKLE_KEY`: Encryption key for E2EE crypto store
 - `MATRIX_DATABASE_PATH`: SQLite database file path for crypto store
+- `MATRIX_DEVICE_ID`: Device ID for Matrix client
 
 **Validation Features:**
 - URL validation for homeserver
@@ -73,7 +74,8 @@ The `matrix` package provides Matrix protocol functionality:
 - **Client Initialization**: Creates authenticated Matrix client with E2EE support via `mautrix` library
 - **Cryptographic Support**: Integrated `cryptohelper` for end-to-end encryption using SQLite crypto store
 - **Room Management**: Automatic room joining with membership verification
-- **Device Management**: Fixed device ID ("bot-device") for consistent crypto identity
+- **Device Management**: Configurable device ID for consistent crypto identity
+- **Message Processing**: Event handling system that processes incoming Matrix messages with structured logging
 
 ### Logging System  
 The `logging` package provides structured logging via Zap:
@@ -106,6 +108,8 @@ The bot currently provides:
 - **Authentication**: Secure Matrix client authentication using access tokens
 - **E2EE Support**: Full end-to-end encryption support with persistent crypto store
 - **Room Management**: Automatic room joining with membership verification  
+- **Message Handling**: Real-time processing of Matrix messages with event logging
+- **Graceful Shutdown**: Signal handling (SIGINT/SIGTERM) with proper cleanup of resources
 - **Structured Logging**: Comprehensive logging of bot operations and Matrix events
 - **Configuration Management**: Robust configuration loading with validation
 
