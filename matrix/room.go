@@ -5,6 +5,7 @@ import (
 
 	"go.uber.org/zap"
 	"maunium.net/go/mautrix"
+	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )
 
@@ -27,4 +28,17 @@ func JoinRoomIfNeeded(client *mautrix.Client, roomIDStr string, logger *zap.Logg
 	}
 
 	return nil
+}
+
+func SetupMessageHandler(client *mautrix.Client, logger *zap.Logger) {
+	syncer := client.Syncer.(*mautrix.DefaultSyncer)
+
+	syncer.OnEventType(event.EventMessage, func(ctx context.Context, evt *event.Event) {
+		logger.Info("Received message",
+			zap.String("room", evt.RoomID.String()),
+			zap.String("sender", evt.Sender.String()),
+			zap.String("type", evt.Type.String()),
+			zap.String("id", evt.ID.String()),
+			zap.String("body", evt.Content.AsMessage().Body))
+	})
 }

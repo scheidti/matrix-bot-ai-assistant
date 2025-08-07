@@ -10,8 +10,6 @@ import (
 	"github.com/scheidti/matrix-bot-ai-assistant/logging"
 	"github.com/scheidti/matrix-bot-ai-assistant/matrix"
 	"go.uber.org/zap"
-	"maunium.net/go/mautrix"
-	"maunium.net/go/mautrix/event"
 )
 
 func main() {
@@ -23,7 +21,7 @@ func main() {
 		logger.Fatal("Failed to load configuration", zap.Error(err))
 	}
 
-	logger.Info("Matrix Bot AI Assistant starting",
+	logger.Info("Matrix Bot AI Assistant starting...",
 		zap.String("homeserver", cfg.Matrix.Homeserver),
 		zap.String("username", cfg.Matrix.Username),
 		zap.String("room", cfg.Matrix.Room),
@@ -46,16 +44,7 @@ func main() {
 		logger.Fatal("Failed to join room", zap.Error(err))
 	}
 
-	syncer := client.Syncer.(*mautrix.DefaultSyncer)
-	syncer.OnEventType(event.EventMessage, func(ctx context.Context, evt *event.Event) {
-		logger.Info("Received message",
-			zap.String("room", evt.RoomID.String()),
-			zap.String("sender", evt.Sender.String()),
-			zap.String("type", evt.Type.String()),
-			zap.String("id", evt.ID.String()),
-			zap.String("body", evt.Content.AsMessage().Body))
-	})
-
+	matrix.SetupMessageHandler(client, logger)
 	logger.Info("Bot initialized successfully")
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -72,7 +61,7 @@ func main() {
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 
-	logger.Info("Bot is running. Press Ctrl+C to stop.")
+	logger.Info("Bot is running. Press Ctrl+C to stop")
 	<-sigChan
 	logger.Info("Received shutdown signal. Stopping bot...")
 	cancel()
