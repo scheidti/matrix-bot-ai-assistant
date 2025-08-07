@@ -141,8 +141,8 @@ curl -X POST http://localhost:8080/message \
   -H "Content-Type: application/json" \
   -d '{"message": "Hello from REST API!"}'
 
-# Response on success (200 OK)
-{"status": "Message sent successfully"}
+# Response on success (204 No Content)
+# No response body
 
 # Response on error (400 Bad Request)
 {"error": "Invalid JSON or missing message field"}
