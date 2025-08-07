@@ -8,7 +8,7 @@ Content-Type: application/json
     "type": "m.login.password",
     "identifier": {
         "type": "m.id.user",
-        "user": "user_id"
+        "user": "@user_id:yourserver.com"
     },
     "password": "user_password",
     "device_id": "DEVICE_ID",
