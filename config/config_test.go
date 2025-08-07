@@ -20,6 +20,7 @@ func TestLoad_ValidConfig(t *testing.T) {
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 		"MATRIX_DEVICE_ID":         "test-device",
+		"HTTP_PORT":                "8080",
 	})
 
 	config, err := Load()
@@ -48,6 +49,9 @@ func TestLoad_ValidConfig(t *testing.T) {
 	if config.Matrix.DeviceID != "test-device" {
 		t.Errorf("Expected device ID 'test-device', got: %s", config.Matrix.DeviceID)
 	}
+	if config.HTTP.Port != "8080" {
+		t.Errorf("Expected HTTP port '8080', got: %s", config.HTTP.Port)
+	}
 }
 
 func TestLoad_MissingHomeserver(t *testing.T) {
@@ -61,6 +65,7 @@ func TestLoad_MissingHomeserver(t *testing.T) {
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
 		"MATRIX_DEVICE_ID":         "test-device",
+		"HTTP_PORT":                "8080",
 	})
 
 	_, err := Load()
@@ -199,6 +204,7 @@ func TestLoad_MissingDeviceID(t *testing.T) {
 		"MATRIX_ROOM":              "!testroom:example.com",
 		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
 		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"HTTP_PORT":                "8080",
 	})
 
 	_, err := Load()
@@ -208,6 +214,30 @@ func TestLoad_MissingDeviceID(t *testing.T) {
 
 	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "DeviceID") {
 		t.Errorf("Expected validation error for DeviceID, got: %s", err.Error())
+	}
+}
+
+func TestLoad_MissingHTTPPort(t *testing.T) {
+	setupTest()
+	defer teardownTest()
+
+	setEnvVars(map[string]string{
+		"MATRIX_HOMESERVER":        "https://matrix.example.com",
+		"MATRIX_USERNAME":          "testbot",
+		"MATRIX_ACCESS_TOKEN":      "testpass",
+		"MATRIX_ROOM":              "!testroom:example.com",
+		"MATRIX_DATABASE_PATH":     "/path/to/database.db",
+		"MATRIX_CRYPTO_PICKLE_KEY": "testpicklekey",
+		"MATRIX_DEVICE_ID":         "test-device",
+	})
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("Expected error for missing HTTP port, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "config validation failed") || !strings.Contains(err.Error(), "Port") {
+		t.Errorf("Expected validation error for Port, got: %s", err.Error())
 	}
 }
 
@@ -246,6 +276,7 @@ MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
 MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
 MATRIX_DEVICE_ID=file-device
+HTTP_PORT=8080
 `
 
 	testFile := ".env.test"
@@ -278,6 +309,7 @@ MATRIX_ROOM=!fileroom:example.com
 MATRIX_DATABASE_PATH=/file/database.db
 MATRIX_CRYPTO_PICKLE_KEY=filepicklekey
 MATRIX_DEVICE_ID=file-device
+HTTP_PORT=8080
 `
 
 	testFile := ".env.test"
@@ -320,6 +352,7 @@ func teardownTest() {
 		"MATRIX_DATABASE_PATH",
 		"MATRIX_CRYPTO_PICKLE_KEY",
 		"MATRIX_DEVICE_ID",
+		"HTTP_PORT",
 	})
 }
 

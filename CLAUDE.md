@@ -36,7 +36,7 @@ go mod download      # Download dependencies
 ## Architecture
 
 ### Package Structure
-- **main.go**: Application entry point with configuration loading, Matrix client initialization with E2EE support, room joining, message handling, and graceful shutdown
+- **main.go**: Application entry point with configuration loading, Matrix client initialization with E2EE support, room joining, message handling, HTTP server startup, and graceful shutdown
 - **config/**: Configuration management package using Viper
   - `config.go`: Configuration structs and loading logic with validation
   - `config_test.go`: Comprehensive test suite for configuration loading
@@ -46,6 +46,8 @@ go mod download      # Download dependencies
 - **matrix/**: Matrix client functionality
   - `client.go`: Matrix client initialization with cryptographic support
   - `room.go`: Room management including automatic room joining
+- **http/**: HTTP REST API server functionality
+  - `server.go`: Gin-based HTTP server with structured logging and Matrix message sending
 
 ### Configuration System
 Configuration is managed through the `config` package using Viper with struct-based validation. The system:
@@ -63,6 +65,7 @@ Configuration is managed through the `config` package using Viper with struct-ba
 - `MATRIX_CRYPTO_PICKLE_KEY`: Encryption key for E2EE crypto store
 - `MATRIX_DATABASE_PATH`: SQLite database file path for crypto store
 - `MATRIX_DEVICE_ID`: Device ID for Matrix client
+- `HTTP_PORT`: HTTP server port (e.g., 8080)
 
 **Validation Features:**
 - URL validation for homeserver
@@ -77,14 +80,26 @@ The `matrix` package provides Matrix protocol functionality:
 - **Device Management**: Configurable device ID for consistent crypto identity
 - **Message Processing**: Event handling system that processes incoming Matrix messages with structured logging
 
+### HTTP REST API System
+The `http` package provides REST API functionality via Gin framework:
+- **REST Endpoint**: `POST /message` endpoint for sending messages to Matrix room
+- **JSON Input**: Accepts `{"message": "text"}` JSON payload with validation
+- **Matrix Integration**: Automatically sends received messages to configured Matrix room
+- **Structured Logging**: Integrated with Zap logger using `gin-contrib/zap` middleware
+- **Error Handling**: Proper HTTP status codes and JSON error responses
+- **Graceful Shutdown**: HTTP server shutdown with timeout handling
+
 ### Logging System  
 The `logging` package provides structured logging via Zap:
 - **Production Mode**: JSON formatted logs with info level and above
 - **Development Mode**: Console formatted logs with color coding and debug level
+- **HTTP Integration**: HTTP requests logged as structured JSON via `gin-contrib/zap`
 - **Configurable**: Supports custom log levels and output destinations
 
 ### Dependencies
 - **maunium.net/go/mautrix**: Matrix client library with E2EE support (v0.24.2)
+- **Gin**: HTTP web framework for REST API endpoints (v1.10.1)
+- **gin-contrib/zap**: Gin middleware for Zap structured logging integration (v1.1.5)
 - **Viper**: Configuration management with support for files and environment variables
 - **go-playground/validator**: Struct validation with tags for declarative validation rules
 - **Zap**: Structured logging with production and development configurations
@@ -100,6 +115,7 @@ The `logging` package provides structured logging via Zap:
    - Set `MATRIX_ROOM` to the room ID where the bot should operate
    - Set `MATRIX_CRYPTO_PICKLE_KEY` to a secure key for E2EE crypto store
    - Set `MATRIX_DATABASE_PATH` to the SQLite database file path
+   - Set `HTTP_PORT` to the desired HTTP server port (e.g., 8080)
 3. The `.gitignore` excludes `.env` from version control for security
 
 ## Current Functionality
@@ -109,9 +125,38 @@ The bot currently provides:
 - **E2EE Support**: Full end-to-end encryption support with persistent crypto store
 - **Room Management**: Automatic room joining with membership verification  
 - **Message Handling**: Real-time processing of Matrix messages with event logging
-- **Graceful Shutdown**: Signal handling (SIGINT/SIGTERM) with proper cleanup of resources
-- **Structured Logging**: Comprehensive logging of bot operations and Matrix events
-- **Configuration Management**: Robust configuration loading with validation
+- **HTTP REST API**: POST /message endpoint for sending messages to Matrix room via HTTP
+- **JSON API**: Accepts JSON payloads with message content and validation
+- **Dual Server Mode**: Concurrent operation of Matrix client and HTTP server
+- **Graceful Shutdown**: Signal handling (SIGINT/SIGTERM) with proper cleanup of both Matrix client and HTTP server
+- **Structured Logging**: Comprehensive logging of bot operations, Matrix events, and HTTP requests
+- **Configuration Management**: Robust configuration loading with validation for all components
+
+## HTTP API Usage
+
+### Send Message to Matrix Room
+```bash
+# Send a message via HTTP POST
+curl -X POST http://localhost:8080/message \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Hello from REST API!"}'
+
+# Response on success (200 OK)
+{"status": "Message sent successfully"}
+
+# Response on error (400 Bad Request)
+{"error": "Invalid JSON or missing message field"}
+
+# Response on server error (500 Internal Server Error)  
+{"error": "Failed to send message to Matrix room"}
+```
+
+### API Endpoint Details
+- **URL**: `POST /message`
+- **Content-Type**: `application/json`
+- **Request Body**: `{"message": "your_message_text"}`
+- **Authentication**: None (internal use)
+- **Logging**: All requests logged with structured JSON via Zap
 
 ## Database Files
 

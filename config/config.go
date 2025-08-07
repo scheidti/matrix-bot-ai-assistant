@@ -11,6 +11,7 @@ import (
 type Config struct {
 	Matrix   MatrixConfig   `mapstructure:"matrix" validate:"required"`
 	Database DatabaseConfig `mapstructure:"database" validate:"required"`
+	HTTP     HTTPConfig     `mapstructure:"http" validate:"required"`
 }
 
 type MatrixConfig struct {
@@ -24,6 +25,10 @@ type MatrixConfig struct {
 
 type DatabaseConfig struct {
 	Path string `mapstructure:"path" validate:"required"`
+}
+
+type HTTPConfig struct {
+	Port string `mapstructure:"port" validate:"required"`
 }
 
 func Load() (*Config, error) {
@@ -55,6 +60,9 @@ func LoadFromFile(configFile string) (*Config, error) {
 		},
 		Database: DatabaseConfig{
 			Path: viper.GetString("MATRIX_DATABASE_PATH"),
+		},
+		HTTP: HTTPConfig{
+			Port: viper.GetString("HTTP_PORT"),
 		},
 	}
 
