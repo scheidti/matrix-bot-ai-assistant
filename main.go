@@ -44,7 +44,7 @@ func main() {
 		logger.Fatal("Failed to join room", zap.Error(err))
 	}
 
-	matrix.SetupMessageHandler(client, logger)
+	matrix.SetupMessageHandler(client, logger, cfg.Matrix.Room)
 	logger.Info("Bot initialized successfully")
 
 	ctx, cancel := context.WithCancel(context.Background())
