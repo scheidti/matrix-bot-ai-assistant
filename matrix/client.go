@@ -8,10 +8,10 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-func NewClient(homeserver, username, accessToken, cryptoPickleKey, databasePath, deviceID string) (*mautrix.Client, error) {
+func NewClient(homeserver, username, accessToken, cryptoPickleKey, databasePath, deviceID string) (*mautrix.Client, *cryptohelper.CryptoHelper, error) {
 	client, err := mautrix.NewClient(homeserver, "", "")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	client.UserID = id.UserID(username)
@@ -20,14 +20,14 @@ func NewClient(homeserver, username, accessToken, cryptoPickleKey, databasePath,
 
 	cryptoHelper, err := cryptohelper.NewCryptoHelper(client, []byte(cryptoPickleKey), databasePath)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	err = cryptoHelper.Init(context.TODO())
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	client.Crypto = cryptoHelper
 
-	return client, nil
+	return client, cryptoHelper, nil
 }

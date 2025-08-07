@@ -29,7 +29,7 @@ func main() {
 		zap.String("room", cfg.Matrix.Room),
 		zap.String("database_path", cfg.Database.Path))
 
-	client, err := matrix.NewClient(
+	client, cryptoHelper, err := matrix.NewClient(
 		cfg.Matrix.Homeserver,
 		cfg.Matrix.Username,
 		cfg.Matrix.AccessToken,
@@ -64,7 +64,7 @@ func main() {
 	go func() {
 		logger.Info("Starting sync...")
 		err := client.SyncWithContext(ctx)
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
 			logger.Error("Sync failed", zap.Error(err))
 		}
 	}()
@@ -76,4 +76,12 @@ func main() {
 	<-sigChan
 	logger.Info("Received shutdown signal. Stopping bot...")
 	cancel()
+
+	logger.Info("Closing crypto helper...")
+	err = cryptoHelper.Close()
+	if err != nil {
+		logger.Error("Failed to close crypto helper", zap.Error(err))
+	} else {
+		logger.Info("Crypto helper closed successfully")
+	}
 }
