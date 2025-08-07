@@ -32,7 +32,7 @@ func NewServer(client *mautrix.Client, roomID id.RoomID, logger *zap.Logger) *Se
 
 func (s *Server) SetupRoutes() *gin.Engine {
 	r := gin.New()
-	
+
 	r.Use(ginzap.Ginzap(s.logger, time.RFC3339, true))
 	r.Use(ginzap.RecoveryWithZap(s.logger, true))
 
@@ -68,5 +68,5 @@ func (s *Server) sendMessage(c *gin.Context) {
 		zap.String("room_id", s.roomID.String()),
 		zap.String("message", req.Message))
 
-	c.JSON(http.StatusOK, gin.H{"status": "Message sent successfully"})
+	c.Status(http.StatusNoContent)
 }
