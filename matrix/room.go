@@ -44,11 +44,39 @@ func SetupMessageHandler(client *mautrix.Client, logger *zap.Logger, roomIDStr s
 			return
 		}
 
-		logger.Info("Received message",
-			zap.String("room", evt.RoomID.String()),
-			zap.String("sender", evt.Sender.String()),
-			zap.String("type", evt.Type.String()),
-			zap.String("id", evt.ID.String()),
-			zap.String("body", evt.Content.AsMessage().Body))
+		msgContent := evt.Content.AsMessage()
+
+		switch msgContent.MsgType {
+		case event.MsgFile, event.MsgImage, event.MsgAudio, event.MsgVideo:
+			// Check if this is an encrypted file
+			if msgContent.File != nil {
+				logger.Info("Received encrypted file message",
+					zap.String("room", evt.RoomID.String()),
+					zap.String("sender", evt.Sender.String()),
+					zap.String("type", evt.Type.String()),
+					zap.String("id", evt.ID.String()),
+					zap.String("msg_type", string(msgContent.MsgType)),
+					zap.String("filename", msgContent.Body),
+					zap.String("url", string(msgContent.File.URL)),
+					zap.String("mimetype", msgContent.Info.MimeType))
+			} else {
+				logger.Info("Received unencrypted file message",
+					zap.String("room", evt.RoomID.String()),
+					zap.String("sender", evt.Sender.String()),
+					zap.String("type", evt.Type.String()),
+					zap.String("id", evt.ID.String()),
+					zap.String("msg_type", string(msgContent.MsgType)),
+					zap.String("filename", msgContent.Body),
+					zap.String("url", string(msgContent.URL)),
+					zap.String("mimetype", msgContent.Info.MimeType))
+			}
+		default:
+			logger.Info("Received text message",
+				zap.String("room", evt.RoomID.String()),
+				zap.String("sender", evt.Sender.String()),
+				zap.String("type", evt.Type.String()),
+				zap.String("id", evt.ID.String()),
+				zap.String("body", msgContent.Body))
+		}
 	})
 }
